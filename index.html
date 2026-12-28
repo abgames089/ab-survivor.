@@ -1,0 +1,222 @@
+# ab-survivor.
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AB GAMES - Survivor 01</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#080808;overflow:hidden;font-family:Arial}
+#info{
+ position:absolute;top:18px;left:18px;
+ color:white;z-index:2;
+ text-shadow:0 2px 8px black;
+}
+#info h2{color:#ad65ff;letter-spacing:3px}
+#info p{font-size:12px;color:#aaa;margin-top:7px}
+canvas{display:block}
+</style>
+</head>
+<body>
+<div id="info">
+<h2>AB GAMES</h2>
+<p>SURVIVOR 01 — CHARACTER DEVELOPMENT</p>
+<p>Arraste para girar · Scroll para aproximar</p>
+</div>
+<script type="module">
+import * as THREE from
+'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+import {OrbitControls} from
+'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/controls/OrbitControls.js';
+
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x090909);
+scene.fog=new THREE.Fog(0x090909,9,22);
+
+const camera=new THREE.PerspectiveCamera(
+ 38,innerWidth/innerHeight,.1,100
+);
+camera.position.set(3,2.5,7);
+
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth,innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.1;
+document.body.appendChild(renderer.domElement);
+
+const controls=new OrbitControls(camera,renderer.domElement);
+controls.target.set(0,1.65,0);
+controls.enableDamping=true;
+controls.minDistance=3;
+controls.maxDistance=10;
+
+scene.add(new THREE.HemisphereLight(0xb9c9df,0x171017,2));
+
+const keyLight=new THREE.DirectionalLight(0xffffff,3);
+keyLight.position.set(4,7,5);
+keyLight.castShadow=true;
+keyLight.shadow.mapSize.set(2048,2048);
+scene.add(keyLight);
+
+const rim=new THREE.PointLight(0x8739ff,28,9);
+rim.position.set(-3,3, -2);
+scene.add(rim);
+
+const front=new THREE.PointLight(0xffffff,8,8);
+front.position.set(1,3,5);
+scene.add(front);
+
+const mat=(color,roughness=.85,metalness=0)=>
+ new THREE.MeshStandardMaterial({color,roughness,metalness});
+
+const skin=mat(0x98705b);
+const skinLight=mat(0xb7836b);
+const jacket=mat(0x17191d);
+const jacketEdge=mat(0x303039);
+const pants=mat(0x171719);
+const boots=mat(0x100e0e);
+const hair=mat(0x17120f);
+const eye=mat(0x17110e,.3);
+const white=mat(0xc6bdb1);
+
+const survivor=new THREE.Group();
+scene.add(survivor);
+
+function sphere(parent,name,pos,scale,material){
+ const mesh=new THREE.Mesh(
+  new THREE.SphereGeometry(1,32,24),material
+ );
+ mesh.name=name;
+ mesh.position.set(...pos);
+ mesh.scale.set(...scale);
+ mesh.castShadow=true;
+ mesh.receiveShadow=true;
+ parent.add(mesh);
+ return mesh;
+}
+
+function capsule(parent,a,b,r,material,r2=r){
+ const A=new THREE.Vector3(...a);
+ const B=new THREE.Vector3(...b);
+ const delta=new THREE.Vector3().subVectors(B,A);
+ const mesh=new THREE.Mesh(
+  new THREE.CapsuleGeometry(r,Math.max(.01,delta.length()-r*2),8,16),
+  material
+ );
+ mesh.position.copy(A).add(B).multiplyScalar(.5);
+ mesh.quaternion.setFromUnitVectors(
+  new THREE.Vector3(0,1,0),delta.normalize()
+ );
+ mesh.castShadow=true;
+ mesh.receiveShadow=true;
+ parent.add(mesh);
+ return mesh;
+}
+
+// PELVIS E TRONCO
+sphere(survivor,"Pelvis",[0,1.03,0],[.31,.28,.20],pants);
+
+capsule(survivor,[0,1.12,0],[0,1.85,0],.30,jacket);
+sphere(survivor,"Chest",[0,1.70,0],[.38,.36,.24],jacket);
+
+// Jaqueta e detalhes
+capsule(survivor,[-.30,1.78,.015],[.30,1.78,.015],.07,jacketEdge);
+capsule(survivor,[0,1.40,.225],[0,1.85,.225],.025,jacketEdge);
+
+for(let y of [1.42,1.56,1.70,1.84]){
+ sphere(survivor,"Button",[0,y,.252],[.025,.025,.012],white);
+}
+
+// PESCOÇO E CABEÇA
+capsule(survivor,[0,1.91,0],[0,2.13,0],.115,skin);
+
+sphere(survivor,"Head",[0,2.34,0],[.245,.33,.22],skin);
+sphere(survivor,"Jaw",[0,2.18,.025],[.19,.17,.19],skin);
+
+// Orelhas
+for(let s of [-1,1]){
+ sphere(survivor,"Ear",[s*.245,2.34,0],[.055,.09,.055],skin);
+}
+
+// Cabelo
+sphere(survivor,"Hair",[0,2.55,-.015],[.25,.15,.23],hair);
+sphere(survivor,"HairBack",[0,2.37,-.15],[.23,.25,.13],hair);
+
+for(let s of [-1,1]){
+ sphere(survivor,"EyeSocket",[s*.095,2.37,.193],[.065,.043,.025],hair);
+ sphere(survivor,"Eye",[s*.095,2.37,.216],[.034,.023,.012],eye);
+ sphere(survivor,"Iris",[s*.095,2.37,.228],[.012,.015,.008],white);
+}
+
+// Nariz e boca
+sphere(survivor,"Nose",[0,2.30,.22],[.045,.07,.065],skinLight);
+capsule(survivor,[-.06,2.22,.205],[.06,2.22,.205],.012,eye);
+
+// BRAÇOS
+for(let s of [-1,1]){
+ const shoulder=[s*.34,1.83,0];
+ const elbow=[s*.49,1.43,.015];
+ const wrist=[s*.51,1.13,.06];
+
+ sphere(survivor,"Shoulder",shoulder,[.16,.18,.17],jacket);
+ capsule(survivor,shoulder,elbow,.125,jacket);
+ sphere(survivor,"Elbow",elbow,[.12,.12,.12],jacket);
+ capsule(survivor,elbow,wrist,.09,jacket);
+ sphere(survivor,"Hand",[s*.51,1.03,.07],[.085,.12,.065],skin);
+
+ // Dedos
+ for(let j=0;j<4;j++){
+  const x=s*.51+(j-1.5)*.035;
+  capsule(survivor,[x,1.02,.08],[x, .94,.10],.018,skin);
+ }
+ capsule(survivor,[s*.58,1.06,.07],[s*.62,1.00,.12],.025,skin);
+}
+
+// PERNAS
+for(let s of [-1,1]){
+ const hip=[s*.17,1.00,0];
+ const knee=[s*.19,.57,.015];
+ const ankle=[s*.19,.14,0];
+
+ sphere(survivor,"Hip",hip,[.17,.20,.17],pants);
+ capsule(survivor,hip,knee,.14,pants);
+ sphere(survivor,"Knee",knee,[.135,.14,.14],pants);
+ capsule(survivor,knee,ankle,.105,pants);
+
+ sphere(survivor,"Boot",[s*.19,.10,.09],[.14,.11,.23],boots);
+}
+
+// CHÃO
+const floor=new THREE.Mesh(
+ new THREE.CircleGeometry(12,64),
+ mat(0x181818,.95)
+);
+floor.rotation.x=-Math.PI/2;
+floor.position.y=-.025;
+floor.receiveShadow=true;
+scene.add(floor);
+
+const grid=new THREE.GridHelper(12,30,0x332044,0x242029);
+grid.position.y=-.015;
+scene.add(grid);
+
+function animate(){
+ requestAnimationFrame(animate);
+ controls.update();
+ renderer.render(scene,camera);
+}
+animate();
+
+addEventListener("resize",()=>{
+ camera.aspect=innerWidth/innerHeight;
+ camera.updateProjectionMatrix();
+ renderer.setSize(innerWidth,innerHeight);
+});
+</script>
+</body>
+</html>
