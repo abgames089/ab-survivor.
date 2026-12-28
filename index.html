@@ -1,222 +1,422 @@
-# ab-survivor.
+
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>AB GAMES - Survivor 01</title>
+
 <style>
-*{margin:0;padding:0;box-sizing:border-box}
-body{background:#080808;overflow:hidden;font-family:Arial}
-#info{
- position:absolute;top:18px;left:18px;
- color:white;z-index:2;
- text-shadow:0 2px 8px black;
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
 }
-#info h2{color:#ad65ff;letter-spacing:3px}
-#info p{font-size:12px;color:#aaa;margin-top:7px}
-canvas{display:block}
+
+body {
+  background: #080808;
+  color: white;
+  font-family: Arial, sans-serif;
+  overflow: hidden;
+}
+
+#scene {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+#info {
+  position: fixed;
+  top: 18px;
+  left: 18px;
+  z-index: 2;
+  pointer-events: none;
+}
+
+#info h1 {
+  color: #a855f7;
+  font-size: 21px;
+  letter-spacing: 5px;
+  margin-bottom: 8px;
+}
+
+#info p {
+  color: #aaa;
+  font-size: 11px;
+  margin-bottom: 7px;
+  letter-spacing: 1px;
+}
+
+#status {
+  position: fixed;
+  bottom: 18px;
+  left: 18px;
+  color: #888;
+  font-size: 11px;
+  z-index: 2;
+}
+
+#error {
+  position: fixed;
+  left: 18px;
+  right: 18px;
+  bottom: 45px;
+  color: #ff7777;
+  font-size: 12px;
+  z-index: 3;
+  white-space: pre-wrap;
+}
 </style>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  }
+}
+</script>
 </head>
+
 <body>
+
 <div id="info">
-<h2>AB GAMES</h2>
-<p>SURVIVOR 01 — CHARACTER DEVELOPMENT</p>
-<p>Arraste para girar · Scroll para aproximar</p>
+  <h1>AB GAMES</h1>
+  <p>SURVIVOR 01 — CHARACTER DEVELOPMENT</p>
+  <p>Arraste para girar · Scroll para aproximar</p>
 </div>
+
+<div id="status">CARREGANDO PERSONAGEM 3D...</div>
+<div id="error"></div>
+<canvas id="scene"></canvas>
+
 <script type="module">
-import * as THREE from
-'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
-import {OrbitControls} from
-'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/controls/OrbitControls.js';
+import * as THREE from 'three';
+import { OrbitControls } from
+'three/addons/controls/OrbitControls.js';
 
-const scene=new THREE.Scene();
-scene.background=new THREE.Color(0x090909);
-scene.fog=new THREE.Fog(0x090909,9,22);
+const canvas = document.querySelector('#scene');
+const status = document.querySelector('#status');
+const errorBox = document.querySelector('#error');
 
-const camera=new THREE.PerspectiveCamera(
- 38,innerWidth/innerHeight,.1,100
+try {
+
+// CENA
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x080808);
+scene.fog = new THREE.Fog(0x080808, 10, 24);
+
+// CÂMERA
+const camera = new THREE.PerspectiveCamera(
+  40,
+  window.innerWidth / window.innerHeight,
+  0.1,
+  100
 );
-camera.position.set(3,2.5,7);
 
-const renderer=new THREE.WebGLRenderer({antialias:true});
-renderer.setSize(innerWidth,innerHeight);
-renderer.setPixelRatio(Math.min(devicePixelRatio,2));
-renderer.shadowMap.enabled=true;
-renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-renderer.outputColorSpace=THREE.SRGBColorSpace;
-renderer.toneMapping=THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure=1.1;
-document.body.appendChild(renderer.domElement);
+camera.position.set(4.8, 3.3, 7.5);
 
-const controls=new OrbitControls(camera,renderer.domElement);
-controls.target.set(0,1.65,0);
-controls.enableDamping=true;
-controls.minDistance=3;
-controls.maxDistance=10;
+// RENDERIZADOR
+const renderer = new THREE.WebGLRenderer({
+  canvas,
+  antialias: true,
+  powerPreference: 'high-performance'
+});
 
-scene.add(new THREE.HemisphereLight(0xb9c9df,0x171017,2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.2;
 
-const keyLight=new THREE.DirectionalLight(0xffffff,3);
-keyLight.position.set(4,7,5);
-keyLight.castShadow=true;
-keyLight.shadow.mapSize.set(2048,2048);
-scene.add(keyLight);
+// CONTROLES
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 1.55, 0);
+controls.enableDamping = true;
+controls.dampingFactor = 0.06;
+controls.minDistance = 3;
+controls.maxDistance = 12;
+controls.maxPolarAngle = Math.PI / 1.8;
 
-const rim=new THREE.PointLight(0x8739ff,28,9);
-rim.position.set(-3,3, -2);
-scene.add(rim);
+// LUZES
+scene.add(new THREE.HemisphereLight(0x9eabcc, 0x19131f, 2));
 
-const front=new THREE.PointLight(0xffffff,8,8);
-front.position.set(1,3,5);
-scene.add(front);
+const mainLight = new THREE.DirectionalLight(0xffe7d0, 3);
+mainLight.position.set(4, 7, 5);
+mainLight.castShadow = true;
+mainLight.shadow.mapSize.set(1024, 1024);
+mainLight.shadow.camera.left = -5;
+mainLight.shadow.camera.right = 5;
+mainLight.shadow.camera.top = 6;
+mainLight.shadow.camera.bottom = -4;
+scene.add(mainLight);
 
-const mat=(color,roughness=.85,metalness=0)=>
- new THREE.MeshStandardMaterial({color,roughness,metalness});
+const purpleLight = new THREE.PointLight(0x8b35ff, 32, 9);
+purpleLight.position.set(-3, 3, -2);
+scene.add(purpleLight);
 
-const skin=mat(0x98705b);
-const skinLight=mat(0xb7836b);
-const jacket=mat(0x17191d);
-const jacketEdge=mat(0x303039);
-const pants=mat(0x171719);
-const boots=mat(0x100e0e);
-const hair=mat(0x17120f);
-const eye=mat(0x17110e,.3);
-const white=mat(0xc6bdb1);
+const backLight = new THREE.PointLight(0x426cff, 20, 8);
+backLight.position.set(2, 4, -3);
+scene.add(backLight);
 
-const survivor=new THREE.Group();
-scene.add(survivor);
-
-function sphere(parent,name,pos,scale,material){
- const mesh=new THREE.Mesh(
-  new THREE.SphereGeometry(1,32,24),material
- );
- mesh.name=name;
- mesh.position.set(...pos);
- mesh.scale.set(...scale);
- mesh.castShadow=true;
- mesh.receiveShadow=true;
- parent.add(mesh);
- return mesh;
+// MATERIAIS
+function material(color, roughness = 0.8, metalness = 0) {
+  return new THREE.MeshStandardMaterial({
+    color,
+    roughness,
+    metalness
+  });
 }
 
-function capsule(parent,a,b,r,material,r2=r){
- const A=new THREE.Vector3(...a);
- const B=new THREE.Vector3(...b);
- const delta=new THREE.Vector3().subVectors(B,A);
- const mesh=new THREE.Mesh(
-  new THREE.CapsuleGeometry(r,Math.max(.01,delta.length()-r*2),8,16),
-  material
- );
- mesh.position.copy(A).add(B).multiplyScalar(.5);
- mesh.quaternion.setFromUnitVectors(
-  new THREE.Vector3(0,1,0),delta.normalize()
- );
- mesh.castShadow=true;
- mesh.receiveShadow=true;
- parent.add(mesh);
- return mesh;
+const skin = material(0xb98565);
+const skinDark = material(0x79513e);
+const hair = material(0x211b19);
+const jacket = material(0x252b32);
+const jacketDetail = material(0x414b55);
+const pants = material(0x171b22);
+const boots = material(0x101114);
+const sole = material(0x050505);
+const black = material(0x090909);
+const eyeMaterial = new THREE.MeshStandardMaterial({
+  color: 0x171313,
+  roughness: 0.3
+});
+const purple = new THREE.MeshStandardMaterial({
+  color: 0x8d36e8,
+  metalness: 0.55,
+  roughness: 0.35
+});
+
+// GRUPO DO PERSONAGEM
+const character = new THREE.Group();
+scene.add(character);
+
+// FUNÇÃO PARA CRIAR FORMAS
+function sphere(parent, name, pos, scale, mat) {
+  const mesh = new THREE.Mesh(
+    new THREE.SphereGeometry(1, 24, 20),
+    mat
+  );
+  mesh.name = name;
+  mesh.position.set(...pos);
+  mesh.scale.set(...scale);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  parent.add(mesh);
+  return mesh;
 }
 
-// PELVIS E TRONCO
-sphere(survivor,"Pelvis",[0,1.03,0],[.31,.28,.20],pants);
-
-capsule(survivor,[0,1.12,0],[0,1.85,0],.30,jacket);
-sphere(survivor,"Chest",[0,1.70,0],[.38,.36,.24],jacket);
-
-// Jaqueta e detalhes
-capsule(survivor,[-.30,1.78,.015],[.30,1.78,.015],.07,jacketEdge);
-capsule(survivor,[0,1.40,.225],[0,1.85,.225],.025,jacketEdge);
-
-for(let y of [1.42,1.56,1.70,1.84]){
- sphere(survivor,"Button",[0,y,.252],[.025,.025,.012],white);
+function box(parent, name, pos, size, mat, bevel = 0) {
+  const geometry = new THREE.BoxGeometry(...size);
+  const mesh = new THREE.Mesh(geometry, mat);
+  mesh.name = name;
+  mesh.position.set(...pos);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  parent.add(mesh);
+  return mesh;
 }
 
-// PESCOÇO E CABEÇA
-capsule(survivor,[0,1.91,0],[0,2.13,0],.115,skin);
-
-sphere(survivor,"Head",[0,2.34,0],[.245,.33,.22],skin);
-sphere(survivor,"Jaw",[0,2.18,.025],[.19,.17,.19],skin);
-
-// Orelhas
-for(let s of [-1,1]){
- sphere(survivor,"Ear",[s*.245,2.34,0],[.055,.09,.055],skin);
-}
-
-// Cabelo
-sphere(survivor,"Hair",[0,2.55,-.015],[.25,.15,.23],hair);
-sphere(survivor,"HairBack",[0,2.37,-.15],[.23,.25,.13],hair);
-
-for(let s of [-1,1]){
- sphere(survivor,"EyeSocket",[s*.095,2.37,.193],[.065,.043,.025],hair);
- sphere(survivor,"Eye",[s*.095,2.37,.216],[.034,.023,.012],eye);
- sphere(survivor,"Iris",[s*.095,2.37,.228],[.012,.015,.008],white);
-}
-
-// Nariz e boca
-sphere(survivor,"Nose",[0,2.30,.22],[.045,.07,.065],skinLight);
-capsule(survivor,[-.06,2.22,.205],[.06,2.22,.205],.012,eye);
-
-// BRAÇOS
-for(let s of [-1,1]){
- const shoulder=[s*.34,1.83,0];
- const elbow=[s*.49,1.43,.015];
- const wrist=[s*.51,1.13,.06];
-
- sphere(survivor,"Shoulder",shoulder,[.16,.18,.17],jacket);
- capsule(survivor,shoulder,elbow,.125,jacket);
- sphere(survivor,"Elbow",elbow,[.12,.12,.12],jacket);
- capsule(survivor,elbow,wrist,.09,jacket);
- sphere(survivor,"Hand",[s*.51,1.03,.07],[.085,.12,.065],skin);
-
- // Dedos
- for(let j=0;j<4;j++){
-  const x=s*.51+(j-1.5)*.035;
-  capsule(survivor,[x,1.02,.08],[x, .94,.10],.018,skin);
- }
- capsule(survivor,[s*.58,1.06,.07],[s*.62,1.00,.12],.025,skin);
+function cylinder(parent, name, pos, radiusTop, radiusBottom, height, mat) {
+  const mesh = new THREE.Mesh(
+    new THREE.CylinderGeometry(radiusTop, radiusBottom, height, 20),
+    mat
+  );
+  mesh.name = name;
+  mesh.position.set(...pos);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  parent.add(mesh);
+  return mesh;
 }
 
 // PERNAS
-for(let s of [-1,1]){
- const hip=[s*.17,1.00,0];
- const knee=[s*.19,.57,.015];
- const ankle=[s*.19,.14,0];
+// Perna esquerda
+sphere(character, 'Left thigh', [-0.16, 0.91, 0], [0.17, 0.43, 0.19], pants);
+sphere(character, 'Left knee', [-0.16, 0.57, 0.015], [0.15, 0.16, 0.17], pants);
+sphere(character, 'Left shin', [-0.16, 0.34, 0], [0.135, 0.3, 0.15], pants);
 
- sphere(survivor,"Hip",hip,[.17,.20,.17],pants);
- capsule(survivor,hip,knee,.14,pants);
- sphere(survivor,"Knee",knee,[.135,.14,.14],pants);
- capsule(survivor,knee,ankle,.105,pants);
+// Perna direita
+sphere(character, 'Right thigh', [0.16, 0.91, 0], [0.17, 0.43, 0.19], pants);
+sphere(character, 'Right knee', [0.16, 0.57, 0.015], [0.15, 0.16, 0.17], pants);
+sphere(character, 'Right shin', [0.16, 0.34, 0], [0.135, 0.3, 0.15], pants);
 
- sphere(survivor,"Boot",[s*.19,.10,.09],[.14,.11,.23],boots);
+// Detalhes da calça
+box(character, 'Left pocket', [-0.31, 0.88, 0.04], [0.07, 0.2, 0.08], jacketDetail);
+box(character, 'Right pocket', [0.31, 0.88, 0.04], [0.07, 0.2, 0.08], jacketDetail);
+
+// BOTAS
+sphere(character, 'Left boot', [-0.16, 0.13, 0.09], [0.16, 0.14, 0.29], boots);
+sphere(character, 'Right boot', [0.16, 0.13, 0.09], [0.16, 0.14, 0.29], boots);
+
+box(character, 'Left sole', [-0.16, 0.045, 0.1], [0.33, 0.055, 0.55], sole);
+box(character, 'Right sole', [0.16, 0.045, 0.1], [0.33, 0.055, 0.55], sole);
+
+// TRONCO
+sphere(character, 'Torso', [0, 1.55, 0], [0.42, 0.57, 0.24], jacket);
+
+// Ombros
+sphere(character, 'Left shoulder', [-0.43, 1.91, 0], [0.2, 0.2, 0.24], jacket);
+sphere(character, 'Right shoulder', [0.43, 1.91, 0], [0.2, 0.2, 0.24], jacket);
+
+// Peito e zíper
+box(character, 'Jacket zipper', [0, 1.57, 0.242], [0.025, 0.65, 0.018], purple);
+box(character, 'Chest pocket left', [-0.25, 1.7, 0.225], [0.17, 0.15, 0.04], jacketDetail);
+box(character, 'Chest pocket right', [0.25, 1.7, 0.225], [0.17, 0.15, 0.04], jacketDetail);
+
+// GOLA
+cylinder(character, 'Neck', [0, 2.13, 0], 0.12, 0.13, 0.2, skin);
+sphere(character, 'Jacket collar', [0, 2.05, 0], [0.22, 0.13, 0.22], jacketDetail);
+
+// BRAÇOS
+// Braço esquerdo
+sphere(character, 'Left upper arm', [-0.48, 1.65, 0], [0.16, 0.34, 0.17], jacket);
+sphere(character, 'Left elbow', [-0.5, 1.35, 0.015], [0.14, 0.15, 0.15], jacket);
+sphere(character, 'Left forearm', [-0.51, 1.15, 0.02], [0.13, 0.24, 0.14], jacket);
+
+// Braço direito
+sphere(character, 'Right upper arm', [0.48, 1.65, 0], [0.16, 0.34, 0.17], jacket);
+sphere(character, 'Right elbow', [0.5, 1.35, 0.015], [0.14, 0.15, 0.15], jacket);
+sphere(character, 'Right forearm', [0.51, 1.15, 0.02], [0.13, 0.24, 0.14], jacket);
+
+// PUNHOS
+cylinder(character, 'Left cuff', [-0.51, 0.98, 0.02], 0.13, 0.13, 0.09, jacketDetail);
+cylinder(character, 'Right cuff', [0.51, 0.98, 0.02], 0.13, 0.13, 0.09, jacketDetail);
+
+// MÃOS
+sphere(character, 'Left hand', [-0.51, 0.84, 0.03], [0.12, 0.14, 0.09], skin);
+sphere(character, 'Right hand', [0.51, 0.84, 0.03], [0.12, 0.14, 0.09], skin);
+
+// DEDOS
+for (let side of [-1, 1]) {
+  const x = side * 0.51;
+
+  for (let i = 0; i < 4; i++) {
+    sphere(
+      character,
+      'Finger',
+      [x + (i - 1.5) * 0.047, 0.75, 0.055],
+      [0.025, 0.07, 0.035],
+      skin
+    );
+  }
+
+  sphere(
+    character,
+    'Thumb',
+    [x - side * 0.13, 0.83, 0.04],
+    [0.035, 0.075, 0.035],
+    skin
+  );
 }
+
+// CABEÇA
+sphere(character, 'Head', [0, 2.39, 0], [0.235, 0.31, 0.22], skin);
+
+// ORELHAS
+sphere(character, 'Left ear', [-0.23, 2.4, 0], [0.055, 0.09, 0.055], skin);
+sphere(character, 'Right ear', [0.23, 2.4, 0], [0.055, 0.09, 0.055], skin);
+
+// CABELO
+sphere(character, 'Hair', [0, 2.59, -0.015], [0.245, 0.16, 0.235], hair);
+sphere(character, 'Hair front', [0, 2.57, 0.17], [0.2, 0.08, 0.09], hair);
+
+// SOBRANCELHAS
+box(character, 'Left eyebrow', [-0.105, 2.47, 0.19], [0.075, 0.025, 0.025], hair);
+box(character, 'Right eyebrow', [0.105, 2.47, 0.19], [0.075, 0.025, 0.025], hair);
+
+// OLHOS
+sphere(character, 'Left eye', [-0.09, 2.43, 0.193], [0.035, 0.025, 0.02], eyeMaterial);
+sphere(character, 'Right eye', [0.09, 2.43, 0.193], [0.035, 0.025, 0.02], eyeMaterial);
+
+// NARIZ
+sphere(character, 'Nose', [0, 2.37, 0.22], [0.04, 0.065, 0.045], skin);
+
+// BOCA
+box(character, 'Mouth', [0, 2.32, 0.207], [0.075, 0.012, 0.012], skinDark);
+
+// DETALHES DA JAQUETA
+box(character, 'Left shoulder patch', [-0.44, 1.91, 0.18], [0.13, 0.07, 0.025], purple);
+box(character, 'Right shoulder patch', [0.44, 1.91, 0.18], [0.13, 0.07, 0.025], purple);
+
+// CINTO
+box(character, 'Belt', [0, 1.08, 0], [0.45, 0.07, 0.27], black);
+box(character, 'Belt buckle', [0, 1.08, 0.15], [0.1, 0.07, 0.035], purple);
 
 // CHÃO
-const floor=new THREE.Mesh(
- new THREE.CircleGeometry(12,64),
- mat(0x181818,.95)
+const floor = new THREE.Mesh(
+  new THREE.PlaneGeometry(200, 200),
+  material(0x101014, 0.95)
 );
-floor.rotation.x=-Math.PI/2;
-floor.position.y=-.025;
-floor.receiveShadow=true;
+floor.rotation.x = -Math.PI / 2;
+floor.position.y = 0;
+floor.receiveShadow = true;
 scene.add(floor);
 
-const grid=new THREE.GridHelper(12,30,0x332044,0x242029);
-grid.position.y=-.015;
+// PLATAFORMA
+const platform = new THREE.Mesh(
+  new THREE.CylinderGeometry(1.1, 1.15, 0.12, 48),
+  material(0x17131e, 0.5, 0.3)
+);
+platform.position.y = -0.025;
+platform.receiveShadow = true;
+platform.castShadow = true;
+scene.add(platform);
+
+// ANEL ROXO
+const ring = new THREE.Mesh(
+  new THREE.TorusGeometry(1.05, 0.018, 8, 64),
+  purple
+);
+ring.rotation.x = Math.PI / 2;
+ring.position.y = 0.05;
+scene.add(ring);
+
+// GRADE DE FUNDO
+const grid = new THREE.GridHelper(30, 30, 0x442266, 0x19121f);
+grid.position.y = 0.005;
 scene.add(grid);
 
-function animate(){
- requestAnimationFrame(animate);
- controls.update();
- renderer.render(scene,camera);
+// ANIMAÇÃO
+const clock = new THREE.Clock();
+
+function animate() {
+  requestAnimationFrame(animate);
+
+  const elapsed = clock.getElapsedTime();
+
+  // Movimento sutil de respiração
+  character.position.y = Math.sin(elapsed * 1.5) * 0.012;
+
+  // Anel girando
+  ring.rotation.z = elapsed * 0.15;
+
+  controls.update();
+  renderer.render(scene, camera);
 }
+
 animate();
 
-addEventListener("resize",()=>{
- camera.aspect=innerWidth/innerHeight;
- camera.updateProjectionMatrix();
- renderer.setSize(innerWidth,innerHeight);
+status.textContent = 'SURVIVOR 01 — PERSONAGEM CARREGADO';
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
 });
+
+} catch (error) {
+  console.error(error);
+  status.textContent = 'ERRO AO CARREGAR PERSONAGEM';
+  errorBox.textContent = error.message;
+}
+
 </script>
 </body>
 </html>
